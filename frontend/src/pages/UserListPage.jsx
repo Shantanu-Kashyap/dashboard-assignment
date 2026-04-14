@@ -4,11 +4,25 @@ import { useNavigate } from 'react-router-dom';
 import {
   fetchUsers,
   createUser,
-  updateUser,
   deleteUser,
   clearError,
 } from '../redux/slices/userSlice';
+import { useToast } from '../context/ToastContext';
+import ConfirmDialog from '../components/ConfirmDialog';
 import Layout from '../components/Layout';
+
+const validateEmail = (email) => {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
+};
+
+const validatePassword = (password) => {
+  return password.length >= 6;
+};
+
+const validateName = (name) => {
+  return name.trim().length >= 2;
+};
 
 const CreateUserModal = ({ isOpen, onClose, onSubmit, isLoading, error }) => {
   const [formData, setFormData] = useState({
@@ -18,60 +32,100 @@ const CreateUserModal = ({ isOpen, onClose, onSubmit, isLoading, error }) => {
     role: 'user',
     status: 'active',
   });
+  const [validationErrors, setValidationErrors] = useState({});
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+    // Clear validation error for this field
+    if (validationErrors[name]) {
+      setValidationErrors({ ...validationErrors, [name]: '' });
+    }
+  };
+
+  const validateForm = () => {
+    const errors = {};
+
+    if (!validateName(formData.name)) {
+      errors.name = 'Name must be at least 2 characters';
+    }
+
+    if (!validateEmail(formData.email)) {
+      errors.email = 'Please enter a valid email';
+    }
+
+    if (!validatePassword(formData.password)) {
+      errors.password = 'Password must be at least 6 characters';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit(formData);
-    setFormData({ name: '', email: '', password: '', role: 'user', status: 'active' });
+    if (validateForm()) {
+      onSubmit(formData);
+      setFormData({ name: '', email: '', password: '', role: 'user', status: 'active' });
+      setValidationErrors({});
+    }
   };
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full">
+      <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full max-h-96 overflow-y-auto">
         <h2 className="text-2xl font-bold text-gray-900 mb-6">Create New User</h2>
-        
+
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="text"
-            name="name"
-            placeholder="Full Name"
-            value={formData.name}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          />
+          <div>
+            <input
+              type="text"
+              name="name"
+              placeholder="Full Name"
+              value={formData.name}
+              onChange={handleChange}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            {validationErrors.name && (
+              <p className="text-red-600 text-sm mt-1">{validationErrors.name}</p>
+            )}
+          </div>
 
-          <input
-            type="email"
-            name="email"
-            placeholder="Email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          />
+          <div>
+            <input
+              type="email"
+              name="email"
+              placeholder="Email"
+              value={formData.email}
+              onChange={handleChange}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            {validationErrors.email && (
+              <p className="text-red-600 text-sm mt-1">{validationErrors.email}</p>
+            )}
+          </div>
 
-          <input
-            type="password"
-            name="password"
-            placeholder="Password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          />
+          <div>
+            <input
+              type="password"
+              name="password"
+              placeholder="Password"
+              value={formData.password}
+              onChange={handleChange}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            {validationErrors.password && (
+              <p className="text-red-600 text-sm mt-1">{validationErrors.password}</p>
+            )}
+          </div>
 
           <select
             name="role"
@@ -119,12 +173,16 @@ const CreateUserModal = ({ isOpen, onClose, onSubmit, isLoading, error }) => {
 export default function UserListPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const toast = useToast();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, userId: null });
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
-  const { users, pagination, isLoading, error } = useSelector((state) => state.users);
+  const { users, pagination, isLoading, error } = useSelector(
+    (state) => state.users
+  );
 
   useEffect(() => {
     dispatch(
@@ -137,16 +195,32 @@ export default function UserListPage() {
   }, [search, roleFilter, statusFilter, dispatch]);
 
   const handleCreateUser = (data) => {
-    dispatch(createUser(data)).then(() => {
-      setIsCreateModalOpen(false);
-      dispatch(clearError());
+    dispatch(createUser(data)).then((action) => {
+      if (action.type === createUser.fulfilled.type) {
+        setIsCreateModalOpen(false);
+        dispatch(clearError());
+        toast.success('User created successfully');
+        dispatch(fetchUsers({ search, role: roleFilter, status: statusFilter }));
+      } else if (action.payload) {
+        toast.error(action.payload);
+      }
     });
   };
 
-  const handleDeleteUser = (id) => {
-    if (window.confirm('Are you sure you want to deactivate this user?')) {
-      dispatch(deleteUser(id));
-    }
+  const handleDeleteConfirm = (userId) => {
+    setDeleteConfirm({ isOpen: true, userId });
+  };
+
+  const handleDeleteUser = () => {
+    dispatch(deleteUser(deleteConfirm.userId)).then((action) => {
+      if (action.type === deleteUser.fulfilled.type) {
+        toast.success('User deactivated successfully');
+        setDeleteConfirm({ isOpen: false, userId: null });
+        dispatch(fetchUsers({ search, role: roleFilter, status: statusFilter }));
+      } else if (action.payload) {
+        toast.error(action.payload);
+      }
+    });
   };
 
   return (
@@ -248,7 +322,7 @@ export default function UserListPage() {
                         View
                       </button>
                       <button
-                        onClick={() => handleDeleteUser(user._id)}
+                        onClick={() => handleDeleteConfirm(user._id)}
                         className="text-red-600 hover:text-red-900 font-medium"
                       >
                         Deactivate
@@ -274,13 +348,24 @@ export default function UserListPage() {
           </div>
         </div>
 
-        {/* Modals */}
+        {/* Modals & Dialogs */}
         <CreateUserModal
           isOpen={isCreateModalOpen}
           onClose={() => setIsCreateModalOpen(false)}
           onSubmit={handleCreateUser}
           isLoading={isLoading}
           error={error}
+        />
+
+        <ConfirmDialog
+          isOpen={deleteConfirm.isOpen}
+          title="Deactivate User"
+          message="Are you sure you want to deactivate this user? This action cannot be undone."
+          confirmText="Deactivate"
+          isDangerous
+          isLoading={isLoading}
+          onConfirm={handleDeleteUser}
+          onCancel={() => setDeleteConfirm({ isOpen: false, userId: null })}
         />
       </div>
     </Layout>

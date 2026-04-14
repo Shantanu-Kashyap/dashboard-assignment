@@ -2,14 +2,26 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchUserById, updateUser, clearError } from '../redux/slices/userSlice';
+import { useToast } from '../context/ToastContext';
 import Layout from '../components/Layout';
+
+const validateEmail = (email) => {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
+};
+
+const validateName = (name) => {
+  return name.trim().length >= 2;
+};
 
 export default function UserDetailPage() {
   const { id } = useParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const toast = useToast();
   const [isEditMode, setIsEditMode] = useState(false);
   const [formData, setFormData] = useState({});
+  const [validationErrors, setValidationErrors] = useState({});
 
   const { selectedUser, isLoading, error } = useSelector((state) => state.users);
 
@@ -29,15 +41,45 @@ export default function UserDetailPage() {
   }, [selectedUser]);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+    // Clear validation error for this field
+    if (validationErrors[name]) {
+      setValidationErrors({ ...validationErrors, [name]: '' });
+    }
+  };
+
+  const validateForm = () => {
+    const errors = {};
+
+    if (!validateName(formData.name)) {
+      errors.name = 'Name must be at least 2 characters';
+    }
+
+    if (!validateEmail(formData.email)) {
+      errors.email = 'Please enter a valid email';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    dispatch(updateUser({ id, data: formData })).then(() => {
-      setIsEditMode(false);
-      dispatch(clearError());
-      dispatch(fetchUserById(id));
+
+    if (!validateForm()) {
+      return;
+    }
+
+    dispatch(updateUser({ id, data: formData })).then((action) => {
+      if (action.type === updateUser.fulfilled.type) {
+        toast.success('User updated successfully');
+        setIsEditMode(false);
+        dispatch(clearError());
+        dispatch(fetchUserById(id));
+      } else if (action.payload) {
+        toast.error(action.payload || 'Failed to update user');
+      }
     });
   };
 
@@ -161,6 +203,9 @@ export default function UserDetailPage() {
                   onChange={handleChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
+                {validationErrors.name && (
+                  <p className="text-red-600 text-sm mt-1">{validationErrors.name}</p>
+                )}
               </div>
 
               <div>
@@ -174,6 +219,9 @@ export default function UserDetailPage() {
                   onChange={handleChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
+                {validationErrors.email && (
+                  <p className="text-red-600 text-sm mt-1">{validationErrors.email}</p>
+                )}
               </div>
 
               <div>

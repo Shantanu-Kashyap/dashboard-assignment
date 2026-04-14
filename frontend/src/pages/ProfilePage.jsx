@@ -1,10 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchUserById, updateUser, clearError } from '../redux/slices/userSlice';
+import { useToast } from '../context/ToastContext';
 import Layout from '../components/Layout';
+
+const validateEmail = (email) => {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
+};
+
+const validatePassword = (password) => {
+  return password.length >= 6;
+};
+
+const validateName = (name) => {
+  return name.trim().length >= 2;
+};
 
 export default function ProfilePage() {
   const dispatch = useDispatch();
+  const toast = useToast();
   const { user } = useSelector((state) => state.auth);
   const { selectedUser, isLoading, error } = useSelector((state) => state.users);
   const [formData, setFormData] = useState({
@@ -13,6 +28,7 @@ export default function ProfilePage() {
     currentPassword: '',
     newPassword: '',
   });
+  const [validationErrors, setValidationErrors] = useState({});
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(user?.avatar || '');
 
@@ -35,12 +51,29 @@ export default function ProfilePage() {
   }, [selectedUser]);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+    // Clear validation error for this field
+    if (validationErrors[name]) {
+      setValidationErrors({ ...validationErrors, [name]: '' });
+    }
   };
 
   const handleAvatarChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Validate file size (5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('File size must be less than 5MB');
+        return;
+      }
+
+      // Validate file type
+      if (!['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) {
+        toast.error('Only JPEG, PNG, and GIF files are allowed');
+        return;
+      }
+
       setAvatarFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -50,16 +83,51 @@ export default function ProfilePage() {
     }
   };
 
+  const validateForm = () => {
+    const errors = {};
+
+    if (!validateName(formData.name)) {
+      errors.name = 'Name must be at least 2 characters';
+    }
+
+    if (!validateEmail(formData.email)) {
+      errors.email = 'Please enter a valid email';
+    }
+
+    // Optional password validation - only validate if newPassword is provided
+    if (formData.newPassword && !validatePassword(formData.newPassword)) {
+      errors.newPassword = 'Password must be at least 6 characters';
+    }
+
+    // If newPassword is provided, currentPassword must also be provided
+    if (formData.newPassword && !formData.currentPassword) {
+      errors.currentPassword = 'Current password is required to change password';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    dispatch(updateUser({ id: user.id, data: formData })).then(() => {
-      dispatch(clearError());
-      dispatch(fetchUserById(user.id));
-      setFormData({
-        ...formData,
-        currentPassword: '',
-        newPassword: '',
-      });
+
+    if (!validateForm()) {
+      return;
+    }
+
+    dispatch(updateUser({ id: user.id, data: formData })).then((action) => {
+      if (action.type === updateUser.fulfilled.type) {
+        toast.success('Profile updated successfully');
+        dispatch(clearError());
+        dispatch(fetchUserById(user.id));
+        setFormData({
+          ...formData,
+          currentPassword: '',
+          newPassword: '',
+        });
+      } else if (action.payload) {
+        toast.error(action.payload || 'Failed to update profile');
+      }
     });
   };
 
@@ -135,6 +203,9 @@ export default function ProfilePage() {
                     onChange={handleChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
+                  {validationErrors.name && (
+                    <p className="text-red-600 text-sm mt-1">{validationErrors.name}</p>
+                  )}
                 </div>
 
                 <div>
@@ -148,6 +219,9 @@ export default function ProfilePage() {
                     onChange={handleChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
+                  {validationErrors.email && (
+                    <p className="text-red-600 text-sm mt-1">{validationErrors.email}</p>
+                  )}
                 </div>
 
                 <div className="border-t border-gray-200 pt-6">
@@ -168,6 +242,11 @@ export default function ProfilePage() {
                         placeholder="Leave blank to keep current password"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                       />
+                      {validationErrors.currentPassword && (
+                        <p className="text-red-600 text-sm mt-1">
+                          {validationErrors.currentPassword}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -182,6 +261,11 @@ export default function ProfilePage() {
                         placeholder="Leave blank to keep current password"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                       />
+                      {validationErrors.newPassword && (
+                        <p className="text-red-600 text-sm mt-1">
+                          {validationErrors.newPassword}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -4,11 +4,16 @@ import { Provider } from 'react-redux'
 import store from './redux/store'
 import './index.css'
 import App from './App.jsx'
+import { ToastProvider } from './context/ToastContext'
+import Toast from './components/Toast'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
-      <App />
+      <ToastProvider>
+        <Toast />
+        <App />
+      </ToastProvider>
     </Provider>
   </StrictMode>,
 )
