@@ -5,6 +5,10 @@ import { loadUserFromStorage } from './redux/slices/authSlice';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import DashboardPage from './pages/DashboardPage';
+import UserListPage from './pages/UserListPage';
+import UserDetailPage from './pages/UserDetailPage';
+import ProfilePage from './pages/ProfilePage';
 
 function App() {
   const dispatch = useDispatch();
@@ -33,15 +37,41 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
-        {/* Placeholder routes - will be implemented in Phase 5 */}
+        {/* Protected routes */}
         <Route
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <div className="p-8">
-                <h1 className="text-3xl font-bold">Dashboard</h1>
-                <p className="text-gray-600 mt-2">Coming soon...</p>
-              </div>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin/Manager only routes */}
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute requiredRoles={['admin', 'manager']}>
+              <UserListPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/users/:id"
+          element={
+            <ProtectedRoute requiredRoles={['admin', 'manager']}>
+              <UserDetailPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Profile page - all authenticated users */}
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
             </ProtectedRoute>
           }
         />
