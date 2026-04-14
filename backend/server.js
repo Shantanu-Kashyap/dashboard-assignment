@@ -5,6 +5,7 @@ require('dotenv').config();
 
 const connectDB = require('./config/database');
 const authRoutes = require('./routes/auth');
+const userRoutes = require('./routes/users');
 
 // Connect to MongoDB
 connectDB();
@@ -32,9 +33,9 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Routes (will be added in next phase)
+// Routes
 app.use('/api/auth', authRoutes);
-// app.use('/api/users', require('./routes/users'));
+app.use('/api/users', userRoutes);
 
 // 404 Handler
 app.use((req, res) => {
