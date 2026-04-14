@@ -3,6 +3,12 @@ const cors = require('cors');
 const morgan = require('morgan');
 require('dotenv').config();
 
+const connectDB = require('./config/database');
+const authRoutes = require('./routes/auth');
+
+// Connect to MongoDB
+connectDB();
+
 const app = express();
 
 // Middleware
@@ -27,7 +33,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Routes (will be added in next phase)
-// app.use('/api/auth', require('./routes/auth'));
+app.use('/api/auth', authRoutes);
 // app.use('/api/users', require('./routes/users'));
 
 // 404 Handler
