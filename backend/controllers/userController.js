@@ -97,8 +97,8 @@ exports.createUser = async (req, res) => {
       password,
       role: role || 'user',
       status: status || 'active',
-      createdBy: req.user.id,
-      updatedBy: req.user.id,
+      createdBy: req.user._id,
+      updatedBy: req.user._id,
     });
 
     await user.save();
@@ -134,12 +134,23 @@ exports.getUser = async (req, res) => {
       });
     }
 
-    // Manager can only view non-admin users
-    if (req.user.role === 'manager' && user.role === 'admin') {
-      return res.status(403).json({
-        error: 'Insufficient permissions',
-        status: 403,
-      });
+    // Users can always view their own profile
+    // Managers can view non-admin users (including admins if they have permission)
+    // Admins can view anyone
+    if (req.user._id.toString() !== req.params.id) {
+      // Not viewing own profile - check permissions
+      if (req.user.role === 'user') {
+        return res.status(403).json({
+          error: 'Insufficient permissions',
+          status: 403,
+        });
+      }
+      if (req.user.role === 'manager' && user.role === 'admin') {
+        return res.status(403).json({
+          error: 'Insufficient permissions',
+          status: 403,
+        });
+      }
     }
 
     res.status(200).json({
@@ -181,16 +192,42 @@ exports.updateUser = async (req, res) => {
       });
     }
 
-    // Manager can only update non-admin users
-    if (req.user.role === 'manager' && user.role === 'admin') {
-      return res.status(403).json({
-        error: 'Insufficient permissions',
-        status: 403,
-      });
+    // Users can update their own profile
+    // Managers can update non-admin users
+    // Admins can update anyone
+    if (req.user._id.toString() !== req.params.id) {
+      // Not updating own profile - check permissions
+      if (req.user.role === 'manager' && user.role === 'admin') {
+        return res.status(403).json({
+          error: 'Insufficient permissions',
+          status: 403,
+        });
+      }
+      if (req.user.role === 'user') {
+        return res.status(403).json({
+          error: 'Insufficient permissions',
+          status: 403,
+        });
+      }
     }
 
     // Only admin can change roles or set admin role
-    const { name, email, role, status } = req.body;
+    const { name, email, role, status, currentPassword, newPassword } = req.body;
+
+    // Handle password change
+    if (newPassword) {
+      // For own profile, require current password
+      if (req.user._id.toString() === req.params.id && currentPassword) {
+        const isPasswordValid = await user.matchPassword(currentPassword);
+        if (!isPasswordValid) {
+          return res.status(401).json({
+            error: 'Current password is incorrect',
+            status: 401,
+          });
+        }
+      }
+      user.password = newPassword;
+    }
 
     if (role && role !== user.role) {
       if (req.user.role !== 'admin') {
@@ -223,7 +260,7 @@ exports.updateUser = async (req, res) => {
     if (email) user.email = email;
     if (role) user.role = role;
     if (status) user.status = status;
-    user.updatedBy = req.user.id;
+    user.updatedBy = req.user._id;
 
     await user.save();
 
@@ -270,7 +307,7 @@ exports.deleteUser = async (req, res) => {
 
     // Soft delete
     user.status = 'inactive';
-    user.updatedBy = req.user.id;
+    user.updatedBy = req.user._id;
     await user.save();
 
     res.status(200).json({
@@ -295,7 +332,7 @@ exports.deleteUser = async (req, res) => {
 // Get own profile
 exports.getProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id)
+    const user = await User.findById(req.user._id)
       .populate('createdBy', 'name email')
       .populate('updatedBy', 'name email');
 
@@ -324,7 +361,7 @@ exports.updateProfile = async (req, res) => {
       });
     }
 
-    const user = await User.findById(req.user.id).select('+password');
+    const user = await User.findById(req.user._id).select('+password');
     const { name, email, currentPassword, newPassword } = req.body;
 
     // Update name and email
@@ -360,7 +397,7 @@ exports.updateProfile = async (req, res) => {
       user.password = newPassword;
     }
 
-    user.updatedBy = req.user.id;
+    user.updatedBy = req.user._id;
     await user.save();
 
     const userResponse = user.toObject();
@@ -401,7 +438,7 @@ exports.uploadAvatar = async (req, res) => {
     // Construct avatar path
     const avatarPath = `/uploads/avatars/${req.file.filename}`;
     user.avatar = avatarPath;
-    user.updatedBy = req.user.id;
+    user.updatedBy = req.user._id;
     await user.save();
 
     const userResponse = user.toObject();

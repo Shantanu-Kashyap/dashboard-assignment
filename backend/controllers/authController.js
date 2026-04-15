@@ -38,7 +38,7 @@ exports.register = async (req, res) => {
       });
     }
 
-    const { name, email, password } = req.body;
+    const { name, email, password, role } = req.body;
 
     // Check if user already exists
     let user = await User.findOne({ email });
@@ -49,12 +49,16 @@ exports.register = async (req, res) => {
       });
     }
 
-    // Create new user (default role is 'user')
+    // Validate role - allow user/manager/admin for testing
+    const validRoles = ['user', 'manager', 'admin'];
+    const userRole = role && validRoles.includes(role) ? role : 'user';
+
+    // Create new user with selected role
     user = new User({
       name,
       email,
       password,
-      role: 'user',
+      role: userRole,
       status: 'active',
     });
 

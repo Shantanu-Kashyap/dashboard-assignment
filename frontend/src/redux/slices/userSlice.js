@@ -29,6 +29,20 @@ export const fetchUserById = createAsyncThunk(
   }
 );
 
+export const fetchOwnProfile = createAsyncThunk(
+  'users/fetchOwnProfile',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.get('/users/profile');
+      return response.data.user;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.error || 'Failed to fetch profile'
+      );
+    }
+  }
+);
+
 export const createUser = createAsyncThunk(
   'users/createUser',
   async (userData, { rejectWithValue }) => {
@@ -52,6 +66,20 @@ export const updateUser = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.error || 'Failed to update user'
+      );
+    }
+  }
+);
+
+export const updateProfile = createAsyncThunk(
+  'users/updateProfile',
+  async (data, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.put('/users/profile', data);
+      return response.data.user;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.error || 'Failed to update profile'
       );
     }
   }

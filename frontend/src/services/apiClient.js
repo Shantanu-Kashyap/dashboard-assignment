@@ -31,33 +31,31 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
 
     if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-
-      try {
+      // Check if this is a login/register request - those return 401 for invalid credentials
+      const url = originalRequest.url || '';
+      const isAuthRequest = url.includes('login') || url.includes('register');
+      
+      // Only attempt token refresh if NOT a login/register request AND we haven't already tried
+      if (!isAuthRequest) {
+        originalRequest._retry = true;
         const refreshToken = localStorage.getItem('refreshToken');
         
-        if (!refreshToken) {
-          // No refresh token, logout user
-          store.dispatch({ type: 'auth/logoutUser' });
-          window.location.href = '/login';
-          return Promise.reject(error);
+        if (refreshToken) {
+          try {
+            const refreshResponse = await axios.post(`${API_BASE_URL}/auth/refresh`, {
+              refreshToken,
+            });
+            
+            const { accessToken } = refreshResponse.data;
+            localStorage.setItem('accessToken', accessToken);
+            originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+            return apiClient(originalRequest);
+          } catch (refreshError) {
+            // Refresh failed - clear tokens and let Redux handle logout
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+          }
         }
-
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-          refreshToken,
-        });
-
-        const { accessToken } = response.data;
-        localStorage.setItem('accessToken', accessToken);
-
-        // Retry original request with new token
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        return apiClient(originalRequest);
-      } catch (refreshError) {
-        // Refresh failed, logout user
-        store.dispatch({ type: 'auth/logoutUser' });
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
       }
     }
 

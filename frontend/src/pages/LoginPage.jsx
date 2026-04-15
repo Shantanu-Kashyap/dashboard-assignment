@@ -7,7 +7,7 @@ import { loginUser, clearError } from '../redux/slices/authSlice';
 export default function LoginPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { register, handleSubmit, formState: { errors } } = useForm();
+  const { register, handleSubmit, formState: { errors }, watch } = useForm();
   const { isLoading, error, isAuthenticated } = useSelector((state) => state.auth);
   const [serverError, setServerError] = useState('');
 
@@ -18,17 +18,21 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, navigate]);
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
+    if (isLoading) return;
+    
     setServerError('');
     dispatch(clearError());
     
-    dispatch(loginUser(data)).then((result) => {
-      // If error, show it in the form
+    try {
+      const result = await dispatch(loginUser(data));
+      
       if (result.type === 'auth/loginUser/rejected') {
         setServerError(result.payload || 'Login failed. Please try again.');
       }
-      // If success, useEffect will handle navigation
-    });
+    } catch (err) {
+      setServerError('An unexpected error occurred');
+    }
   };
 
   return (
@@ -49,15 +53,15 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* Error Message */}
-          {serverError && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 text-sm font-medium">
-              {serverError}
+          {/* Error Message - Display BOTH server and Redux errors */}
+          {(serverError || error) && (
+            <div className="bg-red-100 border-2 border-red-500 text-red-800 px-6 py-4 rounded-lg mb-6 text-base font-bold text-center shadow-lg">
+              🚫 {serverError || error}
             </div>
           )}
 
           {/* Form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
             {/* Email Field */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -74,6 +78,7 @@ export default function LoginPage() {
                 })}
                 className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition bg-gray-50 hover:bg-white"
                 placeholder="you@example.com"
+                disabled={isLoading}
               />
               {errors.email && (
                 <p className="text-red-600 text-xs font-medium mt-1.5">{errors.email.message}</p>
@@ -96,6 +101,7 @@ export default function LoginPage() {
                 })}
                 className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition bg-gray-50 hover:bg-white"
                 placeholder="••••••••"
+                disabled={isLoading}
               />
               {errors.password && (
                 <p className="text-red-600 text-xs font-medium mt-1.5">{errors.password.message}</p>

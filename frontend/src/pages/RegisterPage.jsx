@@ -147,6 +147,25 @@ export default function RegisterPage() {
               )}
             </div>
 
+            {/* Role Selection Field */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Account Type 👤
+              </label>
+              <select
+                {...register('role', {
+                  required: false,
+                })}
+                className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition bg-gray-50 hover:bg-white text-gray-900 font-medium"
+                defaultValue="user"
+              >
+                <option value="user">👤 User (View Profile Only)</option>
+                <option value="manager">📊 Manager (Manage Users)</option>
+                <option value="admin">🔐 Admin (Full Control)</option>
+              </select>
+              <p className="text-xs text-gray-500 mt-1.5">Choose your account type for testing</p>
+            </div>
+
             {/* Sign Up Button */}
             <button
               type="submit"
