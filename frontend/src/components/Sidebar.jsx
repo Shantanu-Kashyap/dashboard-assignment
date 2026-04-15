@@ -15,6 +15,11 @@ export default function Sidebar() {
       roles: ['user', 'manager', 'admin'],
     },
     {
+      label: 'Admin Dashboard',
+      path: '/admin/dashboard',
+      roles: ['admin', 'manager'],
+    },
+    {
       label: 'User Management',
       path: '/admin/users',
       roles: ['admin', 'manager'],

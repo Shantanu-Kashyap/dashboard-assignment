@@ -11,7 +11,6 @@ export default {
         secondary: "#10B981",
         danger: "#EF4444",
         warning: "#F59E0B",
-        dark: "#1F2937",
       },
     },
   },

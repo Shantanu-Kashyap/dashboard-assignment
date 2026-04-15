@@ -133,45 +133,54 @@ export default function ProfilePage() {
 
   return (
     <Layout>
-      <div className="p-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">My Profile</h1>
+      <div className="p-6 md:p-8 bg-gradient-to-br from-blue-50 to-indigo-50 min-h-screen">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-2">
+            My Profile 👤
+          </h1>
+          <p className="text-lg text-gray-600">Manage your account information and settings</p>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Avatar Section */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow p-6 text-center">
-              <div className="mb-4">
+            <div className="bg-white rounded-2xl shadow-xl p-8 text-center sticky top-8">
+              <div className="mb-6">
                 {avatarPreview ? (
                   <img
                     src={avatarPreview}
                     alt="Avatar"
-                    className="h-32 w-32 mx-auto rounded-full object-cover"
+                    className="h-40 w-40 mx-auto rounded-full object-cover border-4 border-blue-500 shadow-lg"
                   />
                 ) : (
-                  <div className="h-32 w-32 mx-auto bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-4xl font-bold">
+                  <div className="h-40 w-40 mx-auto bg-gradient-to-br from-blue-400 to-indigo-600 rounded-full flex items-center justify-center text-white text-5xl font-bold border-4 border-blue-200 shadow-lg">
                     {user?.name?.charAt(0).toUpperCase()}
                   </div>
                 )}
               </div>
 
-              <h2 className="text-xl font-bold text-gray-900 mb-2">
+              <h2 className="text-2xl font-bold text-gray-900 mb-1">
                 {user?.name}
               </h2>
-              <p className="text-gray-600 text-sm mb-4">{user?.email}</p>
-              <span className="inline-block px-3 py-1 text-sm font-semibold rounded-full bg-blue-100 text-blue-800 capitalize">
-                {user?.role}
+              <p className="text-gray-600 text-sm mb-6">{user?.email}</p>
+              
+              <span className="inline-block px-4 py-2 text-sm font-bold rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white capitalize mb-6">
+                {user?.role} 👑
               </span>
 
-              <div className="mt-6">
-                <label className="cursor-pointer block">
+              <div className="space-y-3">
+                <p className="text-xs text-gray-500">📅 Account Type: <span className="font-semibold capitalize">{user?.role}</span></p>
+                <hr className="my-4" />
+                <label className="cursor-pointer block w-full">
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/gif"
                     onChange={handleAvatarChange}
                     className="hidden"
                   />
-                  <span className="inline-block bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
-                    Upload Avatar
+                  <span className="inline-block w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-3 rounded-xl hover:from-green-600 hover:to-emerald-700 transition font-bold hover:shadow-lg transform hover:scale-105">
+                    Update Avatar ⬆️
                   </span>
                 </label>
               </div>
@@ -180,20 +189,21 @@ export default function ProfilePage() {
 
           {/* Profile Form */}
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-6">
+            <div className="bg-white rounded-2xl shadow-xl p-8">
+              <h2 className="text-3xl font-bold text-gray-900 mb-8 flex items-center">
+                <span className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white p-3 rounded-lg mr-3">⚙️</span>
                 Update Profile
               </h2>
 
               {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
-                  {error}
+                <div className="bg-red-50 border-2 border-red-300 text-red-800 px-6 py-4 rounded-xl mb-6 font-semibold">
+                  ❌ {error}
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-7">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-bold text-gray-800 mb-3">
                     Full Name
                   </label>
                   <input
@@ -201,37 +211,40 @@ export default function ProfilePage() {
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition bg-gray-50 hover:bg-white"
+                    placeholder="Enter your full name"
                   />
                   {validationErrors.name && (
-                    <p className="text-red-600 text-sm mt-1">{validationErrors.name}</p>
+                    <p className="text-red-600 text-sm font-semibold mt-2">❌ {validationErrors.name}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Email
+                  <label className="block text-sm font-bold text-gray-800 mb-3">
+                    Email Address
                   </label>
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition bg-gray-50 hover:bg-white"
+                    placeholder="Enter your email"
                   />
                   {validationErrors.email && (
-                    <p className="text-red-600 text-sm mt-1">{validationErrors.email}</p>
+                    <p className="text-red-600 text-sm font-semibold mt-2">❌ {validationErrors.email}</p>
                   )}
                 </div>
 
-                <div className="border-t border-gray-200 pt-6">
-                  <h3 className="text-lg font-bold text-gray-900 mb-4">
+                <div className="border-t-2 border-gray-200 pt-8">
+                  <h3 className="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                    <span className="bg-gradient-to-r from-red-500 to-orange-600 text-white p-2 rounded-lg mr-3">🔐</span>
                     Change Password
                   </h3>
 
-                  <div className="space-y-4">
+                  <div className="space-y-6">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label className="block text-sm font-bold text-gray-800 mb-3">
                         Current Password
                       </label>
                       <input
@@ -240,17 +253,17 @@ export default function ProfilePage() {
                         value={formData.currentPassword}
                         onChange={handleChange}
                         placeholder="Leave blank to keep current password"
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition bg-gray-50 hover:bg-white"
                       />
                       {validationErrors.currentPassword && (
-                        <p className="text-red-600 text-sm mt-1">
-                          {validationErrors.currentPassword}
+                        <p className="text-red-600 text-sm font-semibold mt-2">
+                          ❌ {validationErrors.currentPassword}
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label className="block text-sm font-bold text-gray-800 mb-3">
                         New Password
                       </label>
                       <input
@@ -259,11 +272,11 @@ export default function ProfilePage() {
                         value={formData.newPassword}
                         onChange={handleChange}
                         placeholder="Leave blank to keep current password"
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition bg-gray-50 hover:bg-white"
                       />
                       {validationErrors.newPassword && (
-                        <p className="text-red-600 text-sm mt-1">
-                          {validationErrors.newPassword}
+                        <p className="text-red-600 text-sm font-semibold mt-2">
+                          ❌ {validationErrors.newPassword}
                         </p>
                       )}
                     </div>
@@ -273,7 +286,7 @@ export default function ProfilePage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
+                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-gray-400 disabled:to-gray-400 text-white font-bold px-6 py-3 rounded-xl transition shadow-lg hover:shadow-xl transform hover:scale-105 disabled:hover:scale-100"
                 >
                   {isLoading ? 'Saving...' : 'Save Changes'}
                 </button>
